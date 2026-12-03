@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MOTHER
+  ADMIN
+}
+
+enum ChildStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  REJECTED_REUPLOAD
+  COMPLETED_CLOSED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  fullName       String
+  email          String   @unique
+  whatsappNumber String
+  passwordHash   String
+  role           Role     @default(MOTHER)
+  children       Child[]
+  createdAt      DateTime @default(now())
+}
+
+model Child {
+  id                   String            @id @default(cuid())
+  motherId             String
+  mother               User              @relation(fields: [motherId], references: [id], onDelete: Cascade)
+  fullName             String
+  dateOfBirth          DateTime
+  gender               String
+  clinicName           String?
+  nextImmunizationDate DateTime?
+  status               ChildStatus       @default(ACTIVE)
+  cardImageUrl         String?
+  rejectionReason      String?
+  certificateCode      String?           @unique
+  certificateUrl       String?
+  logs                 ImmunizationLog[]
+  notifications        NotificationLog[]
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+}
+
+model ImmunizationLog {
+  id            String   @id @default(cuid())
+  childId       String
+  child         Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  vaccineName   String?
+  scheduledDate DateTime
+  completedDate DateTime @default(now())
+}
+
+model NotificationLog {
+  id      String   @id @default(cuid())
+  childId String
+  child   Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  channel String
+  status  String
+  sentAt  DateTime @default(now())
+}
